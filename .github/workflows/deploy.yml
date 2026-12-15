@@ -18,8 +18,8 @@ jobs:
         env:
           MYSQL_ROOT_PASSWORD: password
           MYSQL_DATABASE: automngr_testing
-          MYSQL_USER: sail
-          MYSQL_PASSWORD: password
+          MYSQL_USER: automngr
+          MYSQL_PASSWORD: automngr
         ports:
           - 3306:3306
         options: >-
@@ -42,14 +42,21 @@ jobs:
       - name: Install dependencies
         run: composer install --no-progress --prefer-dist
 
+      - name: Check formatting
+        run: vendor/bin/pint --test
+
+      # The version comes from package.json's packageManager.
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
+          cache: 'pnpm'
 
       - name: Build frontend
-        run: npm ci && npm run build
+        run: pnpm install --frozen-lockfile && pnpm run build
 
       - name: Copy testing environment
         run: cp .env.testing .env
@@ -93,6 +100,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
+          file: docker/production/Dockerfile
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest

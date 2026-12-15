@@ -1,0 +1,3 @@
+[mcp_servers.laravel-boost]
+command = "docker"
+args = ["exec", "-i", "automngr-app", "php", "artisan", "boost:mcp"]

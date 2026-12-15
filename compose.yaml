@@ -1,0 +1,103 @@
+# The whole development environment. Nothing is installed on the host but
+# Docker. With devdoor running (../devdoor, once per machine):
+#
+#   docker compose up -d
+#
+# builds the image, installs the PHP and Node dependencies, generates a key,
+# migrates, and starts the dev processes. Then:
+#
+#   https://automngr.test         the application
+#   https://mail.automngr.test    every mail it sent (Mailpit)
+#
+#   docker compose logs -f app    server, logs, Vite
+#   docker compose exec app …     php artisan, composer, pnpm
+#   docker compose down           stop (the database is kept)
+#
+# The `caddy` labels are devdoor's routes, written as production's
+# caddy-docker-proxy reads them (ansible-homeserver, stacks/vps/services/automngr).
+#
+# Every bind mount ends in `z`: SELinux (Fedora) refuses a container an
+# unlabelled host directory; elsewhere it does nothing.
+
+name: automngr
+
+services:
+    # PHP's server, Vite and the log tail, under `php artisan dev`.
+    app:
+        build:
+            context: .
+            dockerfile: docker/app/Dockerfile
+            args:
+                WWWUSER: ${WWWUSER:-1000}
+                WWWGROUP: ${WWWGROUP:-1000}
+        image: automngr/dev
+        container_name: automngr-app
+        restart: unless-stopped
+        working_dir: /var/www/html
+        environment:
+            # `artisan serve` on the container's own address, where the door dials it.
+            SERVER_HOST: 0.0.0.0
+        volumes:
+            # The checkout, as it is on the host: Composer and pnpm write into
+            # it, and the editor sees everything they produced.
+            - .:/var/www/html:z
+        labels:
+            caddy_0: automngr.test
+            caddy_0.reverse_proxy: '{{upstreams 8000}}'
+            caddy_1: vite.automngr.test
+            caddy_1.reverse_proxy: '{{upstreams 5173}}'
+        networks:
+            - default
+            - proxiable
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+    # As production's (mysql:8.0).
+    mysql:
+        image: mysql:8.0
+        container_name: automngr-mysql
+        restart: unless-stopped
+        environment:
+            MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-automngr}
+            MYSQL_DATABASE: ${DB_DATABASE:-automngr}
+            MYSQL_USER: ${DB_USERNAME:-automngr}
+            MYSQL_PASSWORD: ${DB_PASSWORD:-automngr}
+        ports:
+            # For a SQL client on this host alone, as the password is the default.
+            - '127.0.0.1:${DB_HOST_PORT:-3306}:3306'
+        volumes:
+            - mysql:/var/lib/mysql
+            # Created on first boot only, beside the development database.
+            - ./database/docker/create-test-database.sh:/docker-entrypoint-initdb.d/10-test-database.sh:ro,z
+        healthcheck:
+            # Over TCP, which the image only opens once its first-boot setup is
+            # done, so the app cannot race the first migration.
+            test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
+            interval: 2s
+            timeout: 3s
+            retries: 30
+            # A new volume's first boot (initialising, then the test database)
+            # takes a minute or two; failures until then do not count.
+            start_period: 300s
+
+    # Every mail the application sends, caught on SMTP port 1025; nothing
+    # leaves the machine.
+    mailpit:
+        image: axllent/mailpit:v1.27.10
+        container_name: automngr-mailpit
+        restart: unless-stopped
+        labels:
+            caddy: mail.automngr.test
+            caddy.reverse_proxy: '{{upstreams 8025}}'
+        networks:
+            - default
+            - proxiable
+
+networks:
+    # devdoor's, by name; `docker compose up -d` there creates it.
+    proxiable:
+        external: true
+
+volumes:
+    mysql:

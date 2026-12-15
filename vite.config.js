@@ -20,9 +20,19 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: {
+        // Reached through devdoor at vite.automngr.test; this origin goes into
+        // public/hot, so modules and HMR load over https, never as mixed content.
         host: '0.0.0.0',
+        port: 5173,
+        strictPort: true,
+        origin: 'https://vite.automngr.test',
         hmr: {
-            host: 'localhost',
+            protocol: 'wss',
+            host: 'vite.automngr.test',
+            clientPort: 443,
+        },
+        cors: {
+            origin: 'https://automngr.test',
         },
     },
     resolve: {

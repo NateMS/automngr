@@ -1,12 +1,9 @@
-.git
-.github
-node_modules
-vendor
-storage/logs/*.log
-storage/framework/cache/data/*
-storage/framework/sessions/*
-storage/framework/views/*.php
-tests
-.env
-.env.example
-docker-compose*.yml
+# For the development image (docker/app/Dockerfile): the app is bind-mounted
+# at run time, never copied in, so the build only needs these. Production's
+# image has its own list, docker/production/Dockerfile.dockerignore.
+*
+!docker/
+!docker/app/
+!docker/app/Dockerfile
+!docker/app/entrypoint.sh
+!docker/app/php.ini

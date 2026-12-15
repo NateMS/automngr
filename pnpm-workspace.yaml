@@ -1,0 +1,7 @@
+# pnpm fails an install when a dependency carries a build script nobody has
+# ruled on. The one here comes through vue-unicons → @iconscout/unicons, which
+# uses it to build its own icon font: never at run time, and it ships a
+# JavaScript fallback anyway. A dependency that does need its build still
+# fails loudly until it is ruled on here.
+allowBuilds:
+  ttf2woff2: false

@@ -1,46 +1,67 @@
 # AutoMngr
 
-Manage Cars, Contacts and Contracts
+Manage cars, contacts and contracts: export as Excel, print contracts as PDF.
 
-- Export as Excel
-- Print Contracts as PDF
+Laravel 13 + Vue 3 (Inertia.js) + Vite + Tailwind CSS 4, on MySQL.
 
-Laravel 13 + Vue 3 (Inertia.js) + Vite + Tailwind CSS 4
+## First run
 
-## Local Development
+Only Docker is needed, and [devdoor](https://github.com/NateMS/devdoor) running
+beside this checkout: the one front door every project's dev stack shares
+(`*.test` DNS and the trusted certificate are set up there, once per machine).
 
-Prerequisites:
-- [Docker](https://docker.com) installed and running
-
-Steps:
-1. Copy `.env.example` to `.env`
-2. Install PHP dependencies:
+```bash
+docker compose up -d        # builds, installs, migrates
+docker compose exec app php artisan db:seed
 ```
-docker run --rm \
-    -u "$(id -u):$(id -g)" \
-    -v $(pwd):/opt \
-    -w /opt \
-    laravelsail/php84-composer:latest \
-    composer install --ignore-platform-reqs
+
+The first start takes a few minutes: MySQL initialises its volume, then the
+app installs the PHP and Node dependencies. `docker compose logs -f app`
+shows how far it is.
+
+## Addresses
+
+- https://automngr.test — the application (sign in with `USER_1_EMAIL` / `USER_1_PW` from `.env`)
+- https://mail.automngr.test — Mailpit, every mail the application sent
+- MySQL at `127.0.0.1:3306` from the host (`automngr` / `automngr`), `DB_HOST_PORT` in `.env`
+
+## Day to day
+
+```bash
+docker compose up -d / down              # start, stop (the database is kept)
+docker compose logs -f app               # server, logs, Vite
+docker compose exec app …                # artisan, composer, pnpm
+docker compose exec app composer test    # the suite, in its own database (automngr_testing)
+docker compose exec app composer lint    # format with Pint
+docker compose exec app php artisan migrate:fresh --seed
 ```
-3. Start the app: `./vendor/bin/sail up -d`
-4. Generate app key: `./vendor/bin/sail php artisan key:generate`
-5. Run migrations and seed: `./vendor/bin/sail php artisan migrate:fresh --seed`
-6. Install frontend dependencies: `./vendor/bin/sail npm install`
-7. Start Vite dev server: `./vendor/bin/sail npm run dev`
-8. Access the app at `http://localhost`
 
-## Deployment
+## How it runs
 
-The app is deployed as a Docker container to a Hetzner VPS with Caddy as reverse proxy.
+- **Front door**: devdoor finds the routes in the `caddy` labels in
+  `compose.yaml`, written as production's caddy-docker-proxy reads them.
+- **app** (`docker/app/Dockerfile`): PHP, Composer, Node and pnpm. Its
+  entrypoint creates `.env`, installs what is missing, generates the key and
+  migrates; then `php artisan dev` runs `artisan serve`, Pail and Vite
+  (https://vite.automngr.test). The queue is `sync`, as in production, so no
+  worker runs.
+- **mysql**: MySQL 8.0, as production. The test database is created beside the
+  development one on the volume's first boot (`database/docker/`).
+- **mailpit**: catches every mail; nothing leaves the machine.
+- **Laravel Boost**: `.mcp.json` runs its MCP server in the app container
+  (`docker exec -i automngr-app php artisan boost:mcp`), so agents need no PHP
+  on the host.
 
-### How it works
+## Production
 
-1. Push to `master` triggers the GitHub Actions workflow at `.github/workflows/deploy.yml`
-2. The workflow builds a Docker image and pushes it to GitHub Container Registry (`ghcr.io/natems/automngr`)
-3. On the VPS, pull the new image and restart — migrations and caching run automatically on container startup via the entrypoint script
+The app runs as a Docker container on the Hetzner VPS, behind the VPS's
+caddy-docker-proxy (ansible-homeserver, `stacks/vps/services/automngr`).
 
-### Deploy
+1. A push to `master` runs `.github/workflows/deploy.yml`: the suite, then the
+   image from `docker/production/Dockerfile` (nginx and PHP-FPM), pushed to
+   `ghcr.io/natems/automngr`.
+2. On the VPS, pull the new image and restart; migrations and caching run on
+   container start (`docker/production/entrypoint.sh`).
 
 ```bash
 cd /opt/vps/services/automngr

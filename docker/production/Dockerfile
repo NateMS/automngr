@@ -19,13 +19,15 @@ RUN --mount=type=cache,target=/root/.composer/cache \
 # Stage 2: Build frontend assets
 FROM node:22-alpine AS node-stage
 
+RUN npm install --global pnpm@12.23.0
+
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
 
 COPY . .
-RUN npm run build
+RUN pnpm run build
 
 # Stage 3: Production image
 FROM php:8.4-fpm-alpine
@@ -57,10 +59,8 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
         xml \
         opcache
 
-# PHP configuration
-RUN echo "upload_max_filesize=64M" >> /usr/local/etc/php/conf.d/uploads.ini \
-    && echo "post_max_size=64M" >> /usr/local/etc/php/conf.d/uploads.ini \
-    && echo "date.timezone=Europe/Zurich" >> /usr/local/etc/php/conf.d/timezone.ini
+# PHP configuration, shared with the development image
+COPY docker/app/php.ini /usr/local/etc/php/conf.d/zz-automngr.ini
 
 # OPcache configuration
 RUN echo "opcache.enable=1" >> /usr/local/etc/php/conf.d/opcache.ini \
@@ -72,9 +72,9 @@ RUN echo "opcache.enable=1" >> /usr/local/etc/php/conf.d/opcache.ini \
 WORKDIR /var/www/html
 
 # Copy configs
-COPY docker/nginx.conf /etc/nginx/http.d/default.conf
-COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
-COPY docker/entrypoint.sh /entrypoint.sh
+COPY docker/production/nginx.conf /etc/nginx/http.d/default.conf
+COPY docker/production/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+COPY docker/production/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
 # Copy application from composer stage (includes vendor + generated files)
@@ -84,7 +84,7 @@ COPY --from=composer-stage /app /var/www/html
 COPY --from=node-stage /app/public/build ./public/build
 
 # Clean up dev/unnecessary files
-RUN rm -rf node_modules tests .github htdocs \
+RUN rm -rf node_modules tests .github \
     && rm -f .env .env.example
 
 # Ensure the full storage directory structure exists and save a backup
