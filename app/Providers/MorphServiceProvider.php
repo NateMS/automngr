@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Car;
+use App\Models\Contact;
+use App\Models\Contract;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
@@ -15,9 +18,9 @@ class MorphServiceProvider extends ServiceProvider
     public function boot()
     {
         Relation::morphMap([
-            'contracts' => \App\Models\Contract::class,
-            'cars' => \App\Models\Car::class,
-            'contacts' => \App\Models\Contact::class,
+            'contracts' => Contract::class,
+            'cars' => Car::class,
+            'contacts' => Contact::class,
         ]);
     }
 

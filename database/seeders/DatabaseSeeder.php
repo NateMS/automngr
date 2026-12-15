@@ -10,7 +10,6 @@ use App\Models\Contract;
 use App\Models\Document;
 use App\Models\Payment;
 use App\Models\Setting;
-use App\Models\Team;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;

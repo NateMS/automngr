@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Exports\Report;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Maatwebsite\Excel\Facades\Excel as Excel;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ReportController extends Controller
 {

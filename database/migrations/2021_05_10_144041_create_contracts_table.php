@@ -30,9 +30,9 @@ class CreateContractsTable extends Migration
                 ->onUpdate('cascade')
                 ->onDelete('cascade');
             $table->enum('insurance_type', InsuranceType::getValues())
-            ->default(InsuranceType::Keine);
+                ->default(InsuranceType::Keine);
             $table->enum('type', ContractType::getValues())
-            ->default(ContractType::SellContract);
+                ->default(ContractType::SellContract);
             $table->timestamps();
             $table->softDeletes();
         });

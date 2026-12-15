@@ -14,12 +14,12 @@ class BrandController extends Controller
                 'id' => $brand->id,
                 'name' => $brand->name,
                 'models' => $brand->carModels()->get()
-                ->map(function ($carModel) {
-                    return [
-                        'id' => $carModel->id,
-                        'name' => $carModel->name,
-                    ];
-                }),
+                    ->map(function ($carModel) {
+                        return [
+                            'id' => $carModel->id,
+                            'name' => $carModel->name,
+                        ];
+                    }),
             ];
         });
     }

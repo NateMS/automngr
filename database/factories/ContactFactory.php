@@ -3,10 +3,6 @@
 namespace Database\Factories;
 
 use App\Models\Contact;
-use Faker\Provider\de_CH\PhoneNumber;
-use Faker\Provider\en_US\Address;
-use Faker\Provider\en_US\Company;
-use Faker\Provider\en_US\Person;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class ContactFactory extends Factory

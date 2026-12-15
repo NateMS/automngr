@@ -7,8 +7,8 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Car extends Model
 {
@@ -148,11 +148,11 @@ class Car extends Model
         return $query->withCount([
             'contracts AS buy_contracts_count' => function ($query) {
                 $query->where('type', (string) ContractType::BuyContract)
-                ->whereNull('deleted_at');
+                    ->whereNull('deleted_at');
             },
             'contracts AS sell_contracts_count' => function ($query) {
                 $query->where('type', (string) ContractType::SellContract)
-                ->whereNull('deleted_at');
+                    ->whereNull('deleted_at');
             },
         ]);
     }
@@ -162,13 +162,13 @@ class Car extends Model
         return $query->withCount([
             'contracts AS buy_contracts_count' => function ($query) use ($year) {
                 $query->where('type', (string) ContractType::BuyContract)
-                ->whereYear('date', '<=', $year)
-                ->whereNull('deleted_at');
+                    ->whereYear('date', '<=', $year)
+                    ->whereNull('deleted_at');
             },
             'contracts AS sell_contracts_count' => function ($query) use ($year) {
                 $query->where('type', (string) ContractType::SellContract)
-                ->whereYear('date', '<=', $year)
-                ->whereNull('deleted_at');
+                    ->whereYear('date', '<=', $year)
+                    ->whereNull('deleted_at');
             },
         ]);
     }
@@ -199,9 +199,9 @@ class Car extends Model
                         ->orWhere('vin', 'like', $part.'%')
                         ->orWhereHas('carModel', function ($query) use ($part) {
                             $query->where('name', 'like', $part.'%')
-                            ->orWhereHas('brand', function ($query) use ($part) {
-                                $query->where('name', 'like', $part.'%');
-                            });
+                                ->orWhereHas('brand', function ($query) use ($part) {
+                                    $query->where('name', 'like', $part.'%');
+                                });
                         });
                 });
             }

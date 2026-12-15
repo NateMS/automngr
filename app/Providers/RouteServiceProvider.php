@@ -66,7 +66,7 @@ class RouteServiceProvider extends ServiceProvider
         });
 
         Route::bind('payment', function ($value) {
-            return \App\Models\Payment::find($value);
+            return Payment::find($value);
         });
 
         $this->routes(function () {

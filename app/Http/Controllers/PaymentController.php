@@ -47,7 +47,7 @@ class PaymentController extends Controller
 
     public function print(Contract $contract, Payment $payment)
     {
-        $pdf = PDF::setOptions(['isHtml5ParserEnabled' => true, 'isRemoteEnabled' => true])->loadView('receipt', compact('contract', 'payment'));
+        $pdf = Pdf::setOptions(['isHtml5ParserEnabled' => true, 'isRemoteEnabled' => true])->loadView('receipt', compact('contract', 'payment'));
 
         return $pdf->stream($payment->date.'_quittung.pdf');
     }

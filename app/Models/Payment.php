@@ -3,13 +3,12 @@
 namespace App\Models;
 
 use App\Enums\PaymentType;
-use App\Models\Contract;
 use Carbon\Carbon;
 use Cknow\Money\Money;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 
 class Payment extends Model
 {
@@ -59,7 +58,7 @@ class Payment extends Model
                 return 'Barzahlung';
             default:
                 return 'Überweisung via Cembra';
-        }; 
+        }
     }
 
     public function getTypeTextAttribute()
@@ -71,7 +70,7 @@ class Payment extends Model
                 return 'in bar erhalten';
             default:
                 return 'via Cembra-Überweisung erhalten';
-        }; 
+        }
     }
 
     public function getPrintLinkAttribute()

@@ -9,10 +9,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpWord\TemplateProcessor;
 
 class ContactController extends Controller
 {
     use MapsContractFields;
+
     public function index(Request $request)
     {
         return $this->renderContactsList($request, Contact::query(), 'Contacts/Index');
@@ -59,7 +61,7 @@ class ContactController extends Controller
 
     public function letter(Contact $contact)
     {
-        $templateProcessor = new \PhpOffice\PhpWord\TemplateProcessor(resource_path().'/docx/letter.docx');
+        $templateProcessor = new TemplateProcessor(resource_path().'/docx/letter.docx');
         $templateProcessor->setValue('date', date('d.m.Y'));
         $templateProcessor->setValue('company', $contact->company);
         $templateProcessor->setValue('name', $contact->name);
@@ -110,22 +112,22 @@ class ContactController extends Controller
         $direction = $this->getDirection($request);
         $sortBy = $this->getSortBy($request);
         $contacts = $this->getWithCustomSort($contacts, $sortBy, $direction)
-                    ->filter($request->only('search', 'trashed'))
-                    ->get()
-                    ->map(function ($contact) {
-                        return [
-                            'lastname' => $contact->lastname,
-                            'firstname' => $contact->firstname,
-                            'company' => $contact->company,
-                            'address' => $contact->address,
-                            'zip' => $contact->zip,
-                            'city' => $contact->city,
-                            'country' => $contact->country,
-                            'email' => $contact->email,
-                            'phone' => $contact->phone,
-                            'notes' => $contact->notes,
-                        ];
-                    });
+            ->filter($request->only('search', 'trashed'))
+            ->get()
+            ->map(function ($contact) {
+                return [
+                    'lastname' => $contact->lastname,
+                    'firstname' => $contact->firstname,
+                    'company' => $contact->company,
+                    'address' => $contact->address,
+                    'zip' => $contact->zip,
+                    'city' => $contact->city,
+                    'country' => $contact->country,
+                    'email' => $contact->email,
+                    'phone' => $contact->phone,
+                    'notes' => $contact->notes,
+                ];
+            });
 
         return Excel::download(new Export($contacts, $headings), $title);
     }

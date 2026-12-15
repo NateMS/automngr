@@ -26,31 +26,31 @@ class ContractController extends Controller
             'sold_this_year' => Contract::soldThisYear()->count(),
             'my_cars' => Car::unsoldOnly()->count(),
             'buy_contracts' => Contract::buyContracts()
-                                ->with(['car.carModel.brand', 'contact'])
-                                ->orderBy('date', 'desc')
-                                ->limit(10)
-                                ->get()
-                                ->map(function ($contract) {
-                                    return [
-                                        'date' => $contract->date_formatted,
-                                        'car' => $contract->car->name_with_year,
-                                        'contact' => $contract->contact->title,
-                                        'link' => route('contracts.show', $contract),
-                                    ];
-                                }),
+                ->with(['car.carModel.brand', 'contact'])
+                ->orderBy('date', 'desc')
+                ->limit(10)
+                ->get()
+                ->map(function ($contract) {
+                    return [
+                        'date' => $contract->date_formatted,
+                        'car' => $contract->car->name_with_year,
+                        'contact' => $contract->contact->title,
+                        'link' => route('contracts.show', $contract),
+                    ];
+                }),
             'sell_contracts' => Contract::sellContracts()
-                                ->with(['car.carModel.brand', 'contact'])
-                                ->orderBy('date', 'desc')
-                                ->limit(10)
-                                ->get()
-                                ->map(function ($contract) {
-                                    return [
-                                        'date' => $contract->date_formatted,
-                                        'car' => $contract->car->name_with_year,
-                                        'contact' => $contract->contact->title,
-                                        'link' => route('contracts.show', $contract),
-                                    ];
-                                }),
+                ->with(['car.carModel.brand', 'contact'])
+                ->orderBy('date', 'desc')
+                ->limit(10)
+                ->get()
+                ->map(function ($contract) {
+                    return [
+                        'date' => $contract->date_formatted,
+                        'car' => $contract->car->name_with_year,
+                        'contact' => $contract->contact->title,
+                        'link' => route('contracts.show', $contract),
+                    ];
+                }),
         ]);
     }
 
@@ -294,7 +294,7 @@ class ContractController extends Controller
 
     public function print(Contract $contract)
     {
-        $pdf = PDF::setOptions(['isHtml5ParserEnabled' => true, 'isRemoteEnabled' => true])->loadView('contract', compact('contract'));
+        $pdf = Pdf::setOptions(['isHtml5ParserEnabled' => true, 'isRemoteEnabled' => true])->loadView('contract', compact('contract'));
 
         return $pdf->stream($contract->date.'_'.$contract->type_formatted.'.pdf');
     }

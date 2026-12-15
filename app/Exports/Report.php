@@ -10,14 +10,13 @@ use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
 use Maatwebsite\Excel\Concerns\WithHeadings;
-use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class Report implements FromCollection, WithTitle, WithHeadings, WithStyles, WithColumnFormatting, ShouldAutoSize
+class Report implements FromCollection, ShouldAutoSize, WithColumnFormatting, WithHeadings, WithStyles, WithTitle
 {
     protected $year;
 
@@ -43,7 +42,7 @@ class Report implements FromCollection, WithTitle, WithHeadings, WithStyles, Wit
 
     public function collection(): Collection
     {
-        $cars = Contract::with(['car' => function($query) {
+        $cars = Contract::with(['car' => function ($query) {
             $query->whereNull('deleted_at');
         }])->soldByYear($this->year)->get()->pluck('car');
         $cars = $cars->merge(Car::unsoldOnlyByYear($this->year)->get())->unique()->map(function ($car) {
