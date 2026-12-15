@@ -8,23 +8,23 @@
         "build": "vite build"
     },
     "devDependencies": {
-        "@tailwindcss/forms": "^0.5",
-        "@tailwindcss/typography": "^0.5",
-        "@tailwindcss/vite": "^4",
-        "@types/lodash": "^4.14.168",
-        "@vitejs/plugin-vue": "^6.0.10",
-        "laravel-vite-plugin": "^3.2.0",
-        "tailwindcss": "^4",
-        "vite": "^8.3.5"
+        "@tailwindcss/forms": "^0.5.11",
+        "@tailwindcss/typography": "^0.5.20",
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/lodash": "^4.17.28",
+        "@vitejs/plugin-vue": "^6.1.1",
+        "laravel-vite-plugin": "^3.2.1",
+        "tailwindcss": "^4.3.5",
+        "vite": "^8.4.3"
     },
     "dependencies": {
-        "@inertiajs/vue3": "^3.9.1",
-        "axios": "^1.9",
-        "lodash": "^4.17.21",
-        "vue": "^3.5",
+        "@inertiajs/vue3": "^3.11.0",
+        "axios": "^1.22.0",
+        "lodash": "^4.18.1",
+        "vue": "^3.5.47",
         "vue-currency-input": "^3.2.2",
-        "vue-multiselect": "^3.0.0-beta.3",
+        "vue-multiselect": "^3.5.0",
         "vue-unicons": "^3.3.1",
-        "vuex": "^4.0.2"
+        "vuex": "^4.1.0"
     }
 }
