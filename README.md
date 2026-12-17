@@ -57,9 +57,10 @@ docker compose exec app php artisan migrate:fresh --seed
 
 https://admin.yourswisscar.ch runs on the business's sites server (today the
 VPS), from `/srv/sites/automngr`: the image from
-`docker/production/Dockerfile` (nginx and PHP-FPM under supervisord), with
-MySQL 8.0 beside it, behind the front door the business's sites share. The
-`infra` repository holds that stack (`inventory/group_vars/sites/automngr.yml`,
+`docker/production/Dockerfile` (Laravel on FrankenPHP, as `www-data`, with
+no root and no capabilities), with MySQL 8.0 beside it, behind the front
+door the business's sites share. The `infra` repository holds that stack
+(`inventory/group_vars/sites/automngr.yml`,
 `roles/sites/templates/sites/automngr/`) and ships it; its `docs/sites.md` is
 the manual. A push to `master` runs the suite on GitHub
 (`.github/workflows/test.yml`); it builds no image.

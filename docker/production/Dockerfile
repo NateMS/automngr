@@ -1,107 +1,82 @@
-# Stage 1: Composer dependencies
-FROM php:8.4-cli-alpine AS composer-stage
+# The production image, built by infra's bin/site from the committed tree
+# (git archive, so nothing untracked, no vendor/, no node_modules/):
+#
+#   ../infra/bin/site deploy automngr
+#
+# Laravel on FrankenPHP: PHP inside Caddy, one process, plain HTTP on 80
+# behind the sites' front door, which terminates TLS. It runs as www-data
+# (82) with no capabilities: Docker lets a container's processes bind any
+# port (net.ipv4.ip_unprivileged_port_start is 0 in its network namespace).
+# The application belongs to root and is only read; what it writes goes to
+# storage/ (the volumes: files, logs, the documents), bootstrap/cache/ and
+# /tmp.
 
+FROM dunglas/frankenphp:1-php8.4-alpine AS base
+
+# What composer.json's packages need beyond the image's own: gd for the
+# PDFs' images and the logo, zip for the Excel and Word files, intl with all
+# of ICU's locales (de_CH), bcmath, MySQL and OPcache. tzdata for TZ.
+RUN install-php-extensions pdo_mysql gd zip bcmath intl opcache \
+    && apk add --no-cache icu-data-full tzdata
+
+# PHP's dependencies, without the development ones.
+FROM base AS vendor
+
+RUN apk add --no-cache git unzip
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-RUN --mount=type=cache,target=/var/cache/apk \
-    apk add git unzip icu-dev libzip-dev libpng-dev freetype-dev libjpeg-turbo-dev libxml2-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j$(nproc) intl bcmath zip gd xml
-
 WORKDIR /app
-
-# Copy the entire application first so post-autoload-dump scripts
-# (e.g. package:discover) have access to all files including artisan
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --no-progress --prefer-dist
 COPY . .
-RUN --mount=type=cache,target=/root/.composer/cache \
-    composer install --no-dev --optimize-autoloader --no-interaction --no-progress --prefer-dist
+RUN composer dump-autoload --optimize --no-dev --no-interaction
 
-# Stage 2: Build frontend assets
-FROM node:22-alpine AS node-stage
+# The stylesheet and scripts.
+FROM node:22-alpine AS assets
 
 RUN npm install --global pnpm@12.23.0
 
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile
-
+RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm run build
 
-# Stage 3: Production image
-FROM php:8.4-fpm-alpine
+FROM base
 
-RUN --mount=type=cache,target=/var/cache/apk \
-    apk add \
-    nginx \
-    supervisor \
-    tzdata \
-    freetype-dev \
-    libjpeg-turbo-dev \
-    libpng-dev \
-    libzip-dev \
-    icu-dev \
-    icu-data-full \
-    libxml2-dev \
-    oniguruma-dev
+ENV APP_ENV=production \
+    TZ=Europe/Zurich \
+    XDG_CONFIG_HOME=/tmp/caddy/config \
+    XDG_DATA_HOME=/tmp/caddy/data
 
-ENV TZ=Europe/Zurich
-
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j$(nproc) \
-        pdo_mysql \
-        gd \
-        zip \
-        bcmath \
-        intl \
-        mbstring \
-        xml \
-        opcache
-
-# PHP configuration, shared with the development image
-COPY docker/app/php.ini /usr/local/etc/php/conf.d/zz-automngr.ini
-
-# OPcache configuration
-RUN echo "opcache.enable=1" >> /usr/local/etc/php/conf.d/opcache.ini \
-    && echo "opcache.memory_consumption=128" >> /usr/local/etc/php/conf.d/opcache.ini \
-    && echo "opcache.interned_strings_buffer=8" >> /usr/local/etc/php/conf.d/opcache.ini \
-    && echo "opcache.max_accelerated_files=10000" >> /usr/local/etc/php/conf.d/opcache.ini \
-    && echo "opcache.validate_timestamps=0" >> /usr/local/etc/php/conf.d/opcache.ini
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+COPY docker/app/php.ini "$PHP_INI_DIR/conf.d/zz-automngr.ini"
+COPY docker/production/php.ini "$PHP_INI_DIR/conf.d/zz-production.ini"
+COPY docker/production/Caddyfile /etc/frankenphp/Caddyfile
+COPY docker/production/entrypoint.sh /usr/local/bin/entrypoint.sh
 
 WORKDIR /var/www/html
+COPY --from=vendor --chown=root:root /app /var/www/html
+COPY --from=assets --chown=root:root /app/public/build /var/www/html/public/build
 
-# Copy configs
-COPY docker/production/nginx.conf /etc/nginx/http.d/default.conf
-COPY docker/production/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
-COPY docker/production/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+# www-data writes storage/ and bootstrap/cache/ alone; public/storage leads
+# to the files the application shows (the logo). Without the capability the
+# image gives the binary, it starts with every capability dropped.
+RUN rm -rf .env .env.example tests node_modules .github docker database/docker \
+        compose.yaml phpunit.xml .mcp.json \
+    && rm -rf bootstrap/cache/* storage public/storage public/documents \
+    && mkdir -p storage bootstrap/cache \
+    && chown www-data:www-data storage bootstrap/cache \
+    && ln -s /var/www/html/storage/app/public public/storage \
+    && chown root:root /var/www/html \
+    && chmod 0755 /var/www/html /usr/local/bin/entrypoint.sh \
+    && setcap -r /usr/local/bin/frankenphp
 
-# Copy application from composer stage (includes vendor + generated files)
-COPY --from=composer-stage /app /var/www/html
-
-# Copy built frontend assets
-COPY --from=node-stage /app/public/build ./public/build
-
-# Clean up dev/unnecessary files
-RUN rm -rf node_modules tests .github \
-    && rm -f .env .env.example
-
-# Ensure the full storage directory structure exists and save a backup
-# so it can be restored at runtime if a volume mount replaces storage/
-RUN mkdir -p storage/framework/cache/data \
-    storage/framework/sessions \
-    storage/framework/views \
-    storage/logs \
-    storage/app/public/settings \
-    bootstrap/cache \
-    public/documents \
-    && cp -R storage /var/www/storage-init
-
-# Set ownership for the entire application
-RUN chown -R www-data:www-data /var/www/html /var/www/storage-init
-
+USER www-data
 EXPOSE 80
 
-ENTRYPOINT ["/entrypoint.sh"]
-CMD ["supervisord"]
+# compose.yaml (infra) checks it: the sign-in page, from the database.
+HEALTHCHECK NONE
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]

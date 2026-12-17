@@ -11,3 +11,4 @@ tests
 .env.example
 compose.yaml
 .pnpm-store
+public/hot
