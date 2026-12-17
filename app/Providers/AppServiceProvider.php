@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -28,5 +31,9 @@ class AppServiceProvider extends ServiceProvider
         if (config('queue.default') === 'sync') {
             DevCommands::except('queue');
         }
+
+        // /up, the health check of the image and of the deploy, answers only
+        // once the database does.
+        Event::listen(DiagnosingHealth::class, fn () => DB::select('select 1'));
     }
 }

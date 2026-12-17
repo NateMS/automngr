@@ -12,7 +12,7 @@ use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class DatabaseSeeder extends Seeder
 {
@@ -23,17 +23,17 @@ class DatabaseSeeder extends Seeder
      */
     public function run()
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-        User::truncate();
-        Payment::truncate();
-        Contract::truncate();
-        Document::truncate();
-        Car::truncate();
-        Contact::truncate();
-        CarModel::truncate();
-        Brand::truncate();
-        Setting::truncate();
-        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+        Schema::withoutForeignKeyConstraints(function () {
+            User::truncate();
+            Payment::truncate();
+            Contract::truncate();
+            Document::truncate();
+            Car::truncate();
+            Contact::truncate();
+            CarModel::truncate();
+            Brand::truncate();
+            Setting::truncate();
+        });
 
         User::factory()->create([
             'name' => 'Nadim Salloum',

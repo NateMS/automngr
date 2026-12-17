@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\HealthController;
 use App\Models\Car;
 use App\Models\Contact;
 use App\Models\Contract;
@@ -70,6 +71,8 @@ class RouteServiceProvider extends ServiceProvider
         });
 
         $this->routes(function () {
+            Route::get('/up', HealthController::class);
+
             Route::prefix('api')
                 ->middleware('api')
                 ->namespace($this->namespace)

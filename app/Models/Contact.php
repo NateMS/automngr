@@ -113,14 +113,14 @@ class Contact extends Model
             $parts = explode(' ', $search);
             foreach ($parts as $part) {
                 $query->where(function ($query) use ($part) {
-                    $query->where('firstname', 'like', '%'.$part.'%')
-                        ->orWhere('lastname', 'like', '%'.$part.'%')
-                        ->orWhere('company', 'like', '%'.$part.'%')
-                        ->orWhere('email', 'like', '%'.$part.'%')
-                        ->orWhere('zip', 'like', $part.'%')
-                        ->orWhere('city', 'like', '%'.$part.'%')
-                        ->orWhere('address', 'like', '%'.$part.'%')
-                        ->orWhere('phone', 'like', '%'.$part.'%');
+                    $query->whereLike('firstname', '%'.$part.'%')
+                        ->orWhereLike('lastname', '%'.$part.'%')
+                        ->orWhereLike('company', '%'.$part.'%')
+                        ->orWhereLike('email', '%'.$part.'%')
+                        ->orWhereLike('zip', $part.'%')
+                        ->orWhereLike('city', '%'.$part.'%')
+                        ->orWhereLike('address', '%'.$part.'%')
+                        ->orWhereLike('phone', '%'.$part.'%');
                 });
             }
         })->when($filters['trashed'] ?? null, function ($query, $trashed) {

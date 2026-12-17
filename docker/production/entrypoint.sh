@@ -1,10 +1,13 @@
 #!/bin/sh
-# Every start of the production image: Laravel's directories on the storage
-# volume, the database migrated, and the configuration, routes and views
-# cached from the settings the container was given. Then the server.
+# Every start of the production image (Dockerfile beside this one), the same
+# in every Laravel site's image: Laravel's directories on the storage
+# volume, and its configuration, routes, views and events cached from the
+# settings the container was given. The web server then migrates the
+# database before it serves; another command the image runs (a scheduler)
+# finds that done.
 set -eu
 
-cd /var/www/html
+cd /app
 
 mkdir -p storage/app/public \
     storage/framework/cache/data \
@@ -12,9 +15,10 @@ mkdir -p storage/app/public \
     storage/framework/views \
     storage/logs
 
-php artisan migrate --force --no-interaction
-php artisan config:cache --no-interaction
-php artisan route:cache --no-interaction
-php artisan view:cache --no-interaction
+php artisan optimize --no-interaction
+
+if [ "${1:-}" = frankenphp ]; then
+    php artisan migrate --force --no-interaction
+fi
 
 exec "$@"

@@ -12,17 +12,18 @@ jobs:
     runs-on: ubuntu-latest
 
     services:
-      mysql:
-        image: mysql:8.0
+      # As production's database (infra): Postgres 17.
+      postgres:
+        image: postgres:17-alpine
         env:
-          MYSQL_ROOT_PASSWORD: password
-          MYSQL_DATABASE: automngr_testing
-          MYSQL_USER: automngr
-          MYSQL_PASSWORD: automngr
+          POSTGRES_DB: automngr_testing
+          POSTGRES_USER: automngr
+          POSTGRES_PASSWORD: automngr
+          POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=de-CH
         ports:
-          - 3306:3306
+          - 5432:5432
         options: >-
-          --health-cmd="mysqladmin ping -ppassword"
+          --health-cmd="pg_isready -U automngr -d automngr_testing"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=3
@@ -35,7 +36,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: mbstring, bcmath, pdo_mysql
+          extensions: mbstring, bcmath, pdo_pgsql
           coverage: none
 
       - name: Install dependencies

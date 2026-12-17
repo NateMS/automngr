@@ -175,17 +175,49 @@ class Car extends Model
 
     public function scopeUnsoldOnly($query)
     {
-        return $query->withContractCount()->havingRaw('buy_contracts_count > sell_contracts_count OR sell_contracts_count = 0');
+        [$buy, $buyBindings] = self::contractCount(ContractType::BuyContract);
+        [$sell, $sellBindings] = self::contractCount(ContractType::SellContract);
+
+        return $query->withContractCount()
+            ->whereRaw("($buy > $sell or $sell = 0)", [...$buyBindings, ...$sellBindings, ...$sellBindings]);
     }
 
     public function scopeUnsoldOnlyByYear($query, $year)
     {
-        return $query->withContractCountUpToYear($year)->havingRaw('buy_contracts_count > sell_contracts_count');
+        [$buy, $buyBindings] = self::contractCount(ContractType::BuyContract, $year);
+        [$sell, $sellBindings] = self::contractCount(ContractType::SellContract, $year);
+
+        return $query->withContractCountUpToYear($year)
+            ->whereRaw("$buy > $sell", [...$buyBindings, ...$sellBindings]);
     }
 
     public function scopeSoldOnly($query)
     {
-        return $query->withContractCount()->having('sell_contracts_count', '>', 0)->havingRaw('buy_contracts_count <= sell_contracts_count');
+        [$buy, $buyBindings] = self::contractCount(ContractType::BuyContract);
+        [$sell, $sellBindings] = self::contractCount(ContractType::SellContract);
+
+        return $query->withContractCount()
+            ->whereRaw("$sell > 0 and $buy <= $sell", [...$sellBindings, ...$buyBindings, ...$sellBindings]);
+    }
+
+    /**
+     * The car's contracts of one type, the deleted ones aside, up to a year
+     * if one is given: a subquery for a where to compare, with its bindings.
+     * The counts withContractCount() selects cannot be compared themselves:
+     * Postgres does not let a HAVING see the aliases of the select.
+     *
+     * @return array{0: string, 1: array<int, mixed>}
+     */
+    private static function contractCount(string $type, $year = null): array
+    {
+        $count = Contract::query()
+            ->selectRaw('count(*)')
+            ->whereColumn('contracts.car_id', 'cars.id')
+            ->where('contracts.type', $type)
+            ->when($year, fn ($query) => $query->whereYear('contracts.date', '<=', $year))
+            ->toBase();
+
+        return ['('.$count->toSql().')', $count->getBindings()];
     }
 
     public function scopeFilter($query, array $filters)
@@ -194,13 +226,13 @@ class Car extends Model
             $parts = explode(' ', $search);
             foreach ($parts as $part) {
                 $query->where(function ($query) use ($part) {
-                    $query->orWhere('colour', 'like', $part.'%')
-                        ->orWhere('stammnummer', 'like', $part.'%')
-                        ->orWhere('vin', 'like', $part.'%')
+                    $query->orWhereLike('colour', $part.'%')
+                        ->orWhereLike('stammnummer', $part.'%')
+                        ->orWhereLike('vin', $part.'%')
                         ->orWhereHas('carModel', function ($query) use ($part) {
-                            $query->where('name', 'like', $part.'%')
+                            $query->whereLike('name', $part.'%')
                                 ->orWhereHas('brand', function ($query) use ($part) {
-                                    $query->where('name', 'like', $part.'%');
+                                    $query->whereLike('name', $part.'%');
                                 });
                         });
                 });

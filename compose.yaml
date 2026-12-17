@@ -50,36 +50,35 @@ services:
             - default
             - proxiable
         depends_on:
-            mysql:
+            postgres:
                 condition: service_healthy
 
-    # As production's (mysql:8.4).
-    mysql:
-        image: mysql:8.4
-        container_name: automngr-mysql
+    # As production's (infra gives every site's database these settings):
+    # Postgres 17, sorting text by ICU's Swiss German, on Swiss time.
+    postgres:
+        image: postgres:17-alpine
+        container_name: automngr-postgres
         restart: unless-stopped
         environment:
-            MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-automngr}
-            MYSQL_DATABASE: ${DB_DATABASE:-automngr}
-            MYSQL_USER: ${DB_USERNAME:-automngr}
-            MYSQL_PASSWORD: ${DB_PASSWORD:-automngr}
+            POSTGRES_DB: ${DB_DATABASE:-automngr}
+            POSTGRES_USER: ${DB_USERNAME:-automngr}
+            POSTGRES_PASSWORD: ${DB_PASSWORD:-automngr}
+            POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=de-CH
+            TZ: Europe/Zurich
         ports:
             # For a SQL client on this host alone, as the password is the default.
-            - '127.0.0.1:${DB_HOST_PORT:-3306}:3306'
+            - '127.0.0.1:${DB_HOST_PORT:-5435}:5432'
         volumes:
-            - mysql:/var/lib/mysql
+            - postgres:/var/lib/postgresql/data
             # Created on first boot only, beside the development database.
             - ./database/docker/create-test-database.sh:/docker-entrypoint-initdb.d/10-test-database.sh:ro,z
         healthcheck:
             # Over TCP, which the image only opens once its first-boot setup is
             # done, so the app cannot race the first migration.
-            test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
+            test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
             interval: 2s
             timeout: 3s
             retries: 30
-            # A new volume's first boot (initialising, then the test database)
-            # takes a minute or two; failures until then do not count.
-            start_period: 300s
 
     # Every mail the application sends, caught on SMTP port 1025; nothing
     # leaves the machine.
@@ -100,4 +99,4 @@ networks:
         external: true
 
 volumes:
-    mysql:
+    postgres:

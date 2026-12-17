@@ -14,15 +14,15 @@ ENV TZ=Europe/Zurich
 COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 
 # Production's extensions, and pcntl, which lets `artisan dev` multiplex its
-# processes. The MySQL client is for `artisan db`.
+# processes. The Postgres client is for `artisan db`.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
         curl \
         git \
         gnupg \
         unzip \
-        default-mysql-client \
-    && install-php-extensions pdo_mysql gd zip bcmath intl pcntl \
+        postgresql-client \
+    && install-php-extensions pdo_pgsql gd zip bcmath intl pcntl \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
