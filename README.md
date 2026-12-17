@@ -46,7 +46,7 @@ docker compose exec app php artisan migrate:fresh --seed
   migrates; then `php artisan dev` runs `artisan serve`, Pail and Vite
   (https://vite.automngr.test). The queue is `sync`, as in production, so no
   worker runs.
-- **mysql**: MySQL 8.0, as production. The test database is created beside the
+- **mysql**: MySQL 8.4, as production. The test database is created beside the
   development one on the volume's first boot (`database/docker/`).
 - **mailpit**: catches every mail; nothing leaves the machine.
 - **Laravel Boost**: `.mcp.json` runs its MCP server in the app container
@@ -58,7 +58,7 @@ docker compose exec app php artisan migrate:fresh --seed
 https://admin.yourswisscar.ch runs on the business's sites server (today the
 VPS), from `/srv/sites/automngr`: the image from
 `docker/production/Dockerfile` (Laravel on FrankenPHP, as `www-data`, with
-no root and no capabilities), with MySQL 8.0 beside it, behind the front
+no root and no capabilities), with MySQL 8.4 beside it, behind the front
 door the business's sites share. The `infra` repository holds that stack
 (`inventory/group_vars/sites/automngr.yml`,
 `roles/sites/templates/sites/automngr/`) and ships it; its `docs/sites.md` is
