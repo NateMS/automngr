@@ -13,8 +13,8 @@
 #   docker compose exec app …     php artisan, composer, pnpm
 #   docker compose down           stop (the database is kept)
 #
-# The `caddy` labels are devdoor's routes, written as production's
-# caddy-docker-proxy reads them (ansible-homeserver, stacks/vps/services/automngr).
+# The `caddy` labels are devdoor's routes, in caddy-docker-proxy's label
+# format. Production does not use them (README, "Production").
 #
 # Every bind mount ends in `z`: SELinux (Fedora) refuses a container an
 # unlabelled host directory; elsewhere it does nothing.

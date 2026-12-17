@@ -39,7 +39,8 @@ docker compose exec app php artisan migrate:fresh --seed
 ## How it runs
 
 - **Front door**: devdoor finds the routes in the `caddy` labels in
-  `compose.yaml`, written as production's caddy-docker-proxy reads them.
+  `compose.yaml` (caddy-docker-proxy's format; production does not use
+  them).
 - **app** (`docker/app/Dockerfile`): PHP, Composer, Node and pnpm. Its
   entrypoint creates `.env`, installs what is missing, generates the key and
   migrates; then `php artisan dev` runs `artisan serve`, Pail and Vite
@@ -54,16 +55,47 @@ docker compose exec app php artisan migrate:fresh --seed
 
 ## Production
 
-The app runs as a Docker container on the Hetzner VPS, behind the VPS's
-caddy-docker-proxy (ansible-homeserver, `stacks/vps/services/automngr`).
+https://admin.yourswisscar.ch runs on the business's sites server (today the
+VPS), from `/srv/sites/automngr`: the image from
+`docker/production/Dockerfile` (nginx and PHP-FPM under supervisord), with
+MySQL 8.0 beside it, behind the front door the business's sites share. The
+`infra` repository holds that stack (`inventory/group_vars/sites/automngr.yml`,
+`roles/sites/templates/sites/automngr/`) and ships it; its `docs/sites.md` is
+the manual. A push to `master` runs the suite on GitHub
+(`.github/workflows/test.yml`); it builds no image.
 
-1. A push to `master` runs `.github/workflows/deploy.yml`: the suite, then the
-   image from `docker/production/Dockerfile` (nginx and PHP-FPM), pushed to
-   `ghcr.io/natems/automngr`.
-2. On the VPS, pull the new image and restart; migrations and caching run on
-   container start (`docker/production/entrypoint.sh`).
+Shipping a change, with the development stack running:
 
 ```bash
-cd /opt/vps/services/automngr
-docker compose pull && docker compose up -d
+git push
+../infra/bin/site deploy automngr
 ```
+
+`bin/site` runs Pint and the suite in the development stack, builds the
+image on your machine from the commit (`git archive`, so nothing
+uncommitted gets in; the commit must be on `origin`), pushes it to
+`ghcr.io/natems/automngr` tagged with the full commit hash and has the
+server start it. The server backs the database up first. When the container
+starts it migrates and caches (`docker/production/entrypoint.sh`); the
+deploy is done when `/login` answers through the front door, and goes back
+to the release before if it never does.
+
+```bash
+../infra/bin/site rollback automngr      # the release before; again: one further back
+```
+
+A rollback does not undo a migration: one that older code cannot live with
+needs the database from the deploy's backup too (infra's docs/sites.md,
+"Restoring").
+
+On the server:
+
+```bash
+cd /srv/sites/automngr
+sudo docker compose logs -f app
+sudo docker compose exec app php artisan …
+```
+
+Every hour the database (a `mysqldump`), `storage/` and the documents go to
+the business's Storage Box. The documents are under `data/documents/` on
+the server, mounted at `storage/app/documents`.
